@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-<title>DS Evolución - Web - Breadcrumb component live preview</title>
+<title>DS Evolución component live preview</title>
 <style>
   /* ======================================================================
      TOKENS
@@ -24,6 +24,7 @@
     --color-surface: #FFFFFF;               /* real, sin cambio */
     --color-border-default: #D8DADA;        /* real, Steel/10 — confirmado en Divider de Tabs */
 
+    --engine-guide-color: var(--engine-accent); /* líneas guía y manijas: color de acento (magenta del título) */
     --color-font-default: #292D32;          /* real — color/font/default (Hover y Focus) */
     --color-font-soft: #586979;             /* real — color/font/soft (Inactive) */
     --color-font-primary: #D50057;          /* real — color/font/primary (Active) */
@@ -236,6 +237,7 @@
   .engine-select:focus { outline: none; border-color: var(--engine-accent); }
 
   .slider-row { margin-bottom: 4px; }
+  .height-slider-row { flex: 0 0 280px; min-width: 0; margin-bottom: 0; }
   .slider-row label {
     display: flex;
     justify-content: space-between;
@@ -375,9 +377,17 @@
   .live-values .v.warn { color: #B45309; }
 
   /* ---- Zona de preview ---- */
+  .main-col {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
   .preview-zone {
     flex: 1;
-    height: 100%;
+    min-height: 0;
     overflow-y: hidden;
     overflow-x: auto;
     padding: 32px;
@@ -440,9 +450,7 @@
     display: flex;
     justify-content: center;
   }
-  .preview-frame {
-    transition: width 0.05s linear;
-  }
+  .preview-frame { width: 100%; }
   .preview-frame-label {
     text-align: center;
     font-size: 11px;
@@ -457,68 +465,114 @@
   .viewport-window {
     position: relative;
     width: 100%;
-    max-width: 1600px;
-    padding: 56px 40px;
+    height: 100%;
+    padding: 0;
     border-radius: 14px;
-    border: 1px solid var(--color-border-default);
+    box-shadow: inset 0 0 0 1px var(--color-border-default); /* no suma al ancho medido */
     background: #FFFFFF;
     display: flex;
     justify-content: center;
+    align-items: center;
     overflow-x: auto;
     transition: background 0.15s ease;
   }
 
-  .viewport-edge-line {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 0;
-    border-left: 1px dashed var(--color-border-default);
-    pointer-events: none;
-    transition: left 0.05s linear;
+  /* Barra fija inferior: opciones a la izquierda, color de fondo a la derecha */
+  .bottom-bar {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;          /* todo alineado al centro sobre el eje horizontal */
+    gap: 24px;
+    padding: 16px 24px;
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border-default);
   }
-
-  .viewport-bg-label {
+  .bottom-bar > .panel-toggle-btn { justify-self: start; }
+  .bottom-bar > .padding-group { justify-self: center; }
+  .bottom-bar > .viewport-bg-group { justify-self: end; }
+  .padding-group { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  /* Caja tipo "box model" (como el inspector): inputs en los 4 lados y el tamaño útil al centro */
+  .padding-box {
+    display: grid;
+    grid-template-columns: 64px 128px 64px;
+    grid-template-rows: 24px 40px 24px;
+    align-items: center;
+    justify-items: center;
+    background: #E9EDF3;
+    border: 1px solid var(--color-border-default);
+    border-radius: 8px;
+  }
+  .pad-input {
+    width: 52px;
+    height: 24px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--color-font-default);
+    font-family: var(--engine-mono);
+    font-size: 12px;
+    text-align: center;
+    cursor: ew-resize; /* arrastra para cambiar el valor */
+  }
+  .pad-input:focus { cursor: text; }
+  body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-select: none !important; }
+  .pad-input:hover { border-color: var(--color-border-default); background: #FFFFFF; }
+  .pad-input:focus { outline: none; border-color: var(--engine-accent); background: #FFFFFF; }
+  .pad-top { grid-column: 2; grid-row: 1; }
+  .pad-left { grid-column: 1; grid-row: 2; }
+  .pad-right { grid-column: 3; grid-row: 2; }
+  .pad-bottom { grid-column: 2; grid-row: 3; }
+  .padding-content {
+    grid-column: 2;
+    grid-row: 2;
+    box-sizing: border-box;
     width: 100%;
-    max-width: 1600px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFFFFF;
+    border: 1px dashed #8A98A8;
+    border-radius: 4px;
+    font-family: var(--engine-mono);
+    font-size: 12px;
+    color: var(--color-font-default);
+  }
+  .viewport-bg-group { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .viewport-bg-label {
+    font-family: 'Poppins', 'Segoe UI', sans-serif;
     font-size: 12px;
     font-weight: 600;
     color: var(--color-font-soft);
-    margin-top: 20px;
-    margin-bottom: 8px;
   }
-  .viewport-bg-picker {
-    width: 100%;
-    max-width: 1600px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
+  .viewport-bg-picker { display: flex; gap: 16px; }
   .viewport-bg-swatch {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 7px;
-    padding: 7px 12px;
+    justify-content: center;
+    gap: 4px;
+    width: 88px;
+    height: 88px;
+    padding: 8px;
+    box-sizing: border-box;
     border-radius: 8px;
     border: 1px solid var(--color-border-default);
-    background: var(--color-surface);
     cursor: pointer;
-    font-size: 11.5px;
-    color: var(--color-font-soft);
     font-family: var(--engine-mono);
+    font-size: 12px;
+    color: var(--color-font-soft);
+    text-align: center;
   }
+  .viewport-bg-swatch .swatch-hex { font-size: 10px; opacity: 0.8; }
   .viewport-bg-swatch:hover { border-color: var(--engine-accent); }
   .viewport-bg-swatch.active {
     border-color: var(--engine-accent);
+    box-shadow: inset 0 0 0 1px var(--engine-accent);
     color: var(--color-font-default);
     font-weight: 600;
-  }
-  .viewport-bg-swatch .swatch-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    border: 1px solid var(--color-border-default);
-    flex-shrink: 0;
   }
 
   /* ======================================================================
@@ -632,18 +686,88 @@
 
 
   .per-item-text-index { white-space: nowrap; width: auto; min-width: 0; }
+
+  /* Manijas de redimensionado sobre el borde del renderizador entero */
+  .viewport-resize {
+    position: relative;
+    flex: none;
+    align-self: flex-start;   /* con márgenes auto: centrado si cabe, a la izquierda si desborda */
+    margin: 0 auto 8px;       /* 8px de aire para la manija inferior */
+  }
+  .padding-guides { position: absolute; inset: 0; pointer-events: none; z-index: 4; border-radius: 14px; overflow: hidden; }
+  .padding-guide { position: absolute; display: none; }
+  .pg-top    { left: 0; right: 0; border-top: 1px dashed var(--engine-guide-color); }
+  .pg-bottom { left: 0; right: 0; border-top: 1px dashed var(--engine-guide-color); }
+  .pg-left   { top: 0; bottom: 0; border-left: 1px dashed var(--engine-guide-color); }
+  .pg-right  { top: 0; bottom: 0; border-left: 1px dashed var(--engine-guide-color); }
+  .resize-handle {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    box-sizing: border-box;
+    background: #FFFFFF;
+    border: 1px solid var(--engine-guide-color);
+    border-radius: 6px;
+    color: var(--engine-guide-color);
+    touch-action: none;
+    z-index: 5;
+  }
+  .resize-handle-x  { right: -8px; top: 50%; width: 16px; height: 40px; margin-top: -20px; cursor: ew-resize; }
+  .resize-handle-y  { bottom: -8px; left: 50%; width: 40px; height: 16px; margin-left: -20px; cursor: ns-resize; }
+  .resize-handle-xy { right: -10px; bottom: -10px; width: 20px; height: 20px; cursor: nwse-resize; }
+  .resize-handle:hover,
+  .resize-handle:focus-visible,
+  .resize-handle.is-active {
+    background: var(--engine-guide-color);
+    color: #FFFFFF;
+    outline: none;
+  }
+  body.is-resizing-viewport { user-select: none; }
+
+  /* Mostrar/ocultar panel de modificaciones */
+  .panel-toggle-btn {
+    flex: none;
+    /* cuadrado, auto-layout vertical centrado: ícono arriba, texto abajo */
+    flex-direction: column;
+    width: 112px;
+    height: 112px;
+    gap: 8px;
+    padding: 16px 12px;
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--engine-accent); /* texto e ícono en el rojo de acento */
+    font-family: 'Poppins', 'Segoe UI', sans-serif;
+    font-size: 16px;
+    line-height: 1.25;
+    text-align: center;
+    font-weight: 600; /* Poppins 600 es el peso ya cargado */
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .panel-toggle-btn:hover { border-color: var(--engine-accent); background: #FFF0F6; }
+  .controls-panel { transition: width 0.15s ease, flex-basis 0.15s ease, padding 0.15s ease; }
+  .controls-panel.collapsed {
+    width: 0;
+    flex: 0 0 0;
+    padding-left: 0;
+    padding-right: 0;
+    border-right-width: 0;
+    overflow: hidden;
+  }
 </style>
 </head>
 <body>
 
   <header>
-    <h1 id="headerTitle">DS Evolución - Web - Breadcrumb component live preview</h1>
+    <h1 id="headerTitle">DS Evolución component live preview</h1>
     <p>Live previews de componentes (responsive, variantes y casos límite)</p>
   </header>
 
   <div class="layout">
     <div class="controls-panel" id="controlsPanel"></div>
 
+    <div class="main-col">
     <div class="preview-zone">
       <div class="ruler-row">
         <div class="breakpoint-select-wrap">
@@ -657,18 +781,63 @@
           </div>
           <div class="ruler-marks" id="rulerMarks"></div>
         </div>
-      </div>
-
-      <div class="viewport-window" id="viewportWindow">
-        <div class="viewport-edge-line" id="edgeLineLeft"></div>
-        <div class="viewport-edge-line" id="edgeLineRight"></div>
-        <div class="preview-frame-outer">
-          <div class="preview-frame" id="previewFrame"><div id="componentMount"></div></div>
+        <div class="slider-row height-slider-row">
+          <label>Alto del visualizador <span class="value" id="heightValueLabel">144px</span></label>
+          <input type="range" id="heightSlider">
         </div>
       </div>
+
+      <div class="viewport-resize" id="viewportResize">
+        <div class="viewport-window" id="viewportWindow">
+          <div class="preview-frame-outer">
+            <div class="preview-frame" id="previewFrame"><div id="componentMount"></div></div>
+          </div>
+        </div>
+        <!-- Líneas guía de los paddings (se muestran solo si el lado tiene valor > 0) -->
+        <div class="padding-guides" aria-hidden="true">
+          <div class="padding-guide pg-top" id="pgTop"></div>
+          <div class="padding-guide pg-right" id="pgRight"></div>
+          <div class="padding-guide pg-bottom" id="pgBottom"></div>
+          <div class="padding-guide pg-left" id="pgLeft"></div>
+        </div>
+        <!-- Manijas: derecha (solo ancho), inferior (solo alto) y esquina (ambos) -->
+        <button type="button" class="resize-handle resize-handle-x" data-axis="x"
+                title="Arrastra para cambiar el ancho (flechas ←/→: ±8 px, Shift: ±40 px)"
+                aria-label="Redimensionar el ancho del visualizador">
+          <svg width="8" height="12" viewBox="0 0 8 12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="6" r="1.2"/><circle cx="6" cy="6" r="1.2"/><circle cx="2" cy="10" r="1.2"/><circle cx="6" cy="10" r="1.2"/></svg>
+        </button>
+        <button type="button" class="resize-handle resize-handle-y" data-axis="y"
+                title="Arrastra para cambiar el alto (flechas ↑/↓: ±8 px, Shift: ±40 px)"
+                aria-label="Redimensionar el alto del visualizador">
+          <svg width="12" height="8" viewBox="0 0 12 8" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="10" cy="2" r="1.2"/><circle cx="2" cy="6" r="1.2"/><circle cx="6" cy="6" r="1.2"/><circle cx="10" cy="6" r="1.2"/></svg>
+        </button>
+        <button type="button" class="resize-handle resize-handle-xy" data-axis="xy"
+                title="Arrastra para cambiar ancho y alto (flechas: ±8 px, Shift: ±40 px)"
+                aria-label="Redimensionar el ancho y el alto del visualizador">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+            <path d="M9 3L3 9M9 6.5L6.5 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
       <div class="preview-frame-label" id="previewFrameLabel"></div>
+    </div>
+    <footer class="bottom-bar">
+    <button class="nav-collapse-btn panel-toggle-btn" id="panelToggleBtn" type="button"></button>
+    <div class="padding-group">
+      <div class="viewport-bg-label">Paddings del visualizador</div>
+      <div class="padding-box">
+        <input type="number" id="paddingTopInput" class="pad-input pad-top" min="0" max="200" step="8" value="0" title="Padding superior (px)" aria-label="Padding superior (px)">
+        <input type="number" id="paddingLeftInput" class="pad-input pad-left" min="0" max="200" step="8" value="0" title="Padding izquierdo (px)" aria-label="Padding izquierdo (px)">
+        <div class="padding-content" id="paddingContentSize" title="Tamaño disponible para el componente">–</div>
+        <input type="number" id="paddingRightInput" class="pad-input pad-right" min="0" max="200" step="8" value="0" title="Padding derecho (px)" aria-label="Padding derecho (px)">
+        <input type="number" id="paddingBottomInput" class="pad-input pad-bottom" min="0" max="200" step="8" value="0" title="Padding inferior (px)" aria-label="Padding inferior (px)">
+      </div>
+    </div>
+    <div class="viewport-bg-group">
       <div class="viewport-bg-label">Color de fondo del preview</div>
       <div class="viewport-bg-picker" id="viewportBgPicker"></div>
+    </div>
+  </footer>
     </div>
   </div>
 
@@ -685,10 +854,80 @@ let componentConfig = null;
 function initEngine(config) {
   componentConfig = config;
   Object.assign(state, config.defaultState());
+  if (!state.containerHeight) state.containerHeight = 144;
   setupViewportRuler(config.viewportRange);
+  setupHeightSlider(config.viewportHeightRange || { min: 96, max: 720 });
   buildControlsPanel();
   bindWidthSlider();
+  bindHeightSlider();
+  bindPaddingInputs();
+  bindViewportResize();
   render();
+}
+
+function setupHeightSlider(range) {
+  const slider = document.getElementById('heightSlider');
+  slider.min = range.min;
+  slider.max = range.max;
+  state.containerHeight = Math.min(range.max, Math.max(range.min, state.containerHeight));
+  slider.value = state.containerHeight;
+  document.getElementById('heightValueLabel').textContent = state.containerHeight + 'px';
+}
+
+// Inputs de padding de ejemplo (0 por defecto): uno por lado.
+function bindPaddingInputs() {
+  [['paddingTopInput', 'paddingTop'], ['paddingRightInput', 'paddingRight'],
+   ['paddingBottomInput', 'paddingBottom'], ['paddingLeftInput', 'paddingLeft']].forEach(([id, key]) => {
+    const input = document.getElementById(id);
+    state[key] = 0;
+    input.value = 0;
+    input.oninput = () => {
+      state[key] = Math.min(200, Math.max(0, Math.round(Number(input.value) || 0)));
+      render();
+    };
+    input.onblur = () => { input.value = state[key]; };
+
+    // Arrastrar horizontalmente sobre el input cambia el valor (derecha +, izquierda −).
+    // 1 px de arrastre = 1 px de padding; con Shift salta de 8 en 8.
+    let scrub = null;
+    let justScrubbed = false;
+    input.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || document.activeElement === input) return; // enfocado: edición normal
+      scrub = { x: e.clientX, v: state[key], active: false };
+      input.setPointerCapture(e.pointerId);
+    });
+    input.addEventListener('pointermove', (e) => {
+      if (!scrub) return;
+      const dx = e.clientX - scrub.x;
+      if (!scrub.active && Math.abs(dx) < 3) return;
+      if (!scrub.active) { scrub.active = true; document.body.classList.add('is-scrubbing'); }
+      let v = scrub.v + (e.shiftKey ? Math.round(dx / 8) * 8 : dx);
+      v = Math.min(200, Math.max(0, Math.round(v)));
+      input.value = v;
+      state[key] = v;
+      render();
+    });
+    function endScrub(e) {
+      if (!scrub) return;
+      const wasActive = scrub.active;
+      scrub = null;
+      document.body.classList.remove('is-scrubbing');
+      if (wasActive) { justScrubbed = true; input.blur(); setTimeout(() => { justScrubbed = false; }, 0); }
+    }
+    input.addEventListener('pointerup', endScrub);
+    input.addEventListener('pointercancel', endScrub);
+    input.addEventListener('mousedown', (e) => { if (document.activeElement !== input) e.preventDefault(); });
+    input.addEventListener('click', () => { if (!justScrubbed && document.activeElement !== input) { input.focus(); input.select(); } });
+  });
+}
+
+function bindHeightSlider() {
+  const slider = document.getElementById('heightSlider');
+  slider.addEventListener('input', (e) => {
+    state.containerHeight = Number(e.target.value);
+    document.getElementById('heightValueLabel').textContent = state.containerHeight + 'px';
+    render();
+  });
 }
 
 function setupViewportRuler(range) {
@@ -918,6 +1157,83 @@ function buildControlsPanel() {
   panel.appendChild(live);
 }
 
+// Tres manijas sobre el borde del renderizador: derecha (solo ancho), inferior
+// (solo alto) y esquina (ambos). El arrastre es por deltas: el contenedor está
+// centrado, así que el ancho cambia 2 × desplazamiento del cursor (cada línea
+// guía se mueve lo mismo que el cursor). Respeta min/max de los sliders y los
+// mantiene sincronizados.
+function bindViewportResize() {
+  const handles = document.querySelectorAll('.resize-handle');
+  const wSlider = document.getElementById('widthSlider');
+  const hSlider = document.getElementById('heightSlider');
+  if (!handles.length || !wSlider || !hSlider) return;
+
+  function clampTo(slider, v) {
+    return Math.round(Math.min(Number(slider.max), Math.max(Number(slider.min), v)));
+  }
+  function applySize(w, h) {
+    state.containerWidth = clampTo(wSlider, w);
+    state.containerHeight = clampTo(hSlider, h);
+    wSlider.value = state.containerWidth;
+    hSlider.value = state.containerHeight;
+    document.getElementById('widthValueLabel').textContent = state.containerWidth + 'px';
+    document.getElementById('heightValueLabel').textContent = state.containerHeight + 'px';
+    render();
+  }
+
+  handles.forEach(handle => {
+    const axis = handle.dataset.axis; // 'x' | 'y' | 'xy'
+    const hasX = axis.includes('x');
+    const hasY = axis.includes('y');
+    let drag = null;
+
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      const wr = document.getElementById('viewportResize').getBoundingClientRect();
+      drag = { y: e.clientY, h: state.containerHeight, edgeGap: wr.right - e.clientX };
+      handle.classList.add('is-active');
+      document.body.classList.add('is-resizing-viewport');
+      document.body.style.cursor = getComputedStyle(handle).cursor;
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      let w = state.containerWidth;
+      if (hasX) {
+        // Borde derecho bajo el cursor. Centrado: crece por ambos lados (2×);
+        // si ya desborda la zona queda alineado a la izquierda (1×).
+        const zone = document.querySelector('.preview-zone');
+        const zr = zone.getBoundingClientRect();
+        const cs = getComputedStyle(zone);
+        const left = zr.left + parseFloat(cs.paddingLeft) - zone.scrollLeft;
+        const inner = zone.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const edgeX = e.clientX + drag.edgeGap;
+        const centered = 2 * (edgeX - (left + inner / 2));
+        w = centered <= inner ? centered : edgeX - left;
+      }
+      applySize(w, hasY ? drag.h + (e.clientY - drag.y) : state.containerHeight);
+    });
+    function endDrag() {
+      drag = null;
+      handle.classList.remove('is-active');
+      document.body.classList.remove('is-resizing-viewport');
+      document.body.style.cursor = '';
+    }
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
+    handle.addEventListener('lostpointercapture', endDrag);
+
+    handle.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 40 : 8;
+      const w = state.containerWidth, h = state.containerHeight;
+      if (hasX && e.key === 'ArrowRight') { e.preventDefault(); applySize(w + step, h); }
+      else if (hasX && e.key === 'ArrowLeft') { e.preventDefault(); applySize(w - step, h); }
+      else if (hasY && e.key === 'ArrowDown') { e.preventDefault(); applySize(w, h + step); }
+      else if (hasY && e.key === 'ArrowUp') { e.preventDefault(); applySize(w, h - step); }
+    });
+  });
+}
+
 function bindWidthSlider() {
   const slider = document.getElementById('widthSlider');
   slider.addEventListener('input', (e) => {
@@ -928,8 +1244,25 @@ function bindWidthSlider() {
 }
 
 function render() {
-  const frame = document.getElementById('previewFrame');
-  frame.style.width = state.containerWidth + 'px';
+  // El contenedor ES el visualizador: la caja mide exactamente ancho × alto.
+  const box = document.getElementById('viewportResize');
+  box.style.width = state.containerWidth + 'px';
+  box.style.height = state.containerHeight + 'px';
+  // Padding interno del contenedor (solo de ejemplo): reduce el ancho disponible del componente.
+  const pt = state.paddingTop || 0, pr = state.paddingRight || 0, pb = state.paddingBottom || 0, pl = state.paddingLeft || 0;
+  document.getElementById('viewportWindow').style.padding = pt + 'px ' + pr + 'px ' + pb + 'px ' + pl + 'px';
+  // Líneas guía punteadas en el borde del contenido de cada lado con padding > 0.
+  const guide = (id, show, prop, val) => {
+    const el = document.getElementById(id);
+    el.style.display = show ? 'block' : 'none';
+    if (show) { el.style.top = el.style.bottom = el.style.left = el.style.right = ''; el.style[prop] = val; }
+  };
+  document.getElementById('paddingContentSize').textContent =
+    Math.max(0, state.containerWidth - pl - pr) + ' × ' + Math.max(0, state.containerHeight - pt - pb);
+  guide('pgTop', pt > 0, 'top', pt + 'px');
+  guide('pgBottom', pb > 0, 'bottom', pb + 'px');
+  guide('pgLeft', pl > 0, 'left', pl + 'px');
+  guide('pgRight', pr > 0, 'right', pr + 'px');
 
   const mount = document.getElementById('componentMount');
   componentConfig.render(state, mount);
@@ -946,30 +1279,11 @@ function render() {
     ).join('');
   }
 
-  updateEdgeLines();
   syncBreakpointSelect();
 }
 
 // Líneas guía punteadas que marcan el borde izquierdo y derecho del
 // componente dentro de la ventana de preview (motor, genérico).
-function updateEdgeLines() {
-  const windowEl = document.getElementById('viewportWindow');
-  const frameEl = document.getElementById('previewFrame');
-  const lineLeft = document.getElementById('edgeLineLeft');
-  const lineRight = document.getElementById('edgeLineRight');
-  if (!windowEl || !frameEl || !lineLeft || !lineRight) return;
-
-  const winRect = windowEl.getBoundingClientRect();
-  const frameRect = frameEl.getBoundingClientRect();
-  const scrollLeft = windowEl.scrollLeft;
-
-  const leftPx = (frameRect.left - winRect.left) + scrollLeft;
-  const rightPx = (frameRect.right - winRect.left) + scrollLeft;
-
-  lineLeft.style.left = leftPx + 'px';
-  lineRight.style.left = rightPx + 'px';
-}
-
 /* ==========================================================================
    DRAG-TO-SCROLL — motor genérico. Cualquier componente con overflow-x puede
    llamar enableDragToScroll(el) sobre su elemento scrollable para permitir
@@ -1318,8 +1632,8 @@ const breadcrumbConfig = {
    cambiar de componente en el sidebar de navegación.
    ========================================================================== */
 const VIEWPORT_BG_OPTIONS = [
-  { label: 'Background-body-zero', value: '#FFFFFF' },
-  { label: 'Background-body-default', value: '#F5F7F9' }
+  { label: 'Background-body-zero', short: 'zero', value: '#FFFFFF' },
+  { label: 'Background-body-default', short: 'default', value: '#F5F7F9' }
 ];
 
 state.viewportBg = VIEWPORT_BG_OPTIONS[0].value;
@@ -1331,15 +1645,18 @@ function buildViewportBgPicker() {
     const btn = document.createElement('button');
     btn.className = 'viewport-bg-swatch' + (state.viewportBg === opt.value ? ' active' : '');
 
-    const dot = document.createElement('span');
-    dot.className = 'swatch-dot';
-    dot.style.background = opt.value;
+    btn.type = 'button';
+    btn.title = opt.label;
+    btn.style.background = opt.value;
 
-    const text = document.createElement('span');
-    text.textContent = opt.label;
+    const name = document.createElement('span');
+    name.textContent = opt.short;
+    const hex = document.createElement('span');
+    hex.className = 'swatch-hex';
+    hex.textContent = opt.value;
 
-    btn.appendChild(dot);
-    btn.appendChild(text);
+    btn.appendChild(name);
+    btn.appendChild(hex);
     btn.addEventListener('click', () => {
       state.viewportBg = opt.value;
       document.getElementById('viewportWindow').style.background = opt.value;
@@ -1397,7 +1714,28 @@ buildViewportBgPicker();
 buildBreakpointSelect();
 document.getElementById('viewportWindow').style.background = state.viewportBg;
 selectComponent('Breadcrumb');
-window.addEventListener('resize', updateEdgeLines);
+
+// Botón para mostrar/ocultar el panel de modificaciones (siempre visible en el header)
+// Ícono de ajustes (sliders): comunica "opciones", no "expandir/contraer".
+const OPTIONS_ICON_SVG = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="7" r="2" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="17" r="2" stroke="currentColor" stroke-width="2"/></svg>';
+
+(function setupPanelToggle() {
+  const btn = document.getElementById('panelToggleBtn');
+  const panel = document.getElementById('controlsPanel');
+  function paint() {
+    const hidden = panel.classList.contains('collapsed');
+    document.body.classList.toggle('panel-hidden', hidden);
+    btn.title = hidden ? 'Mostrar opciones' : 'Ocultar opciones';
+    btn.setAttribute('aria-expanded', String(!hidden));
+    btn.innerHTML = OPTIONS_ICON_SVG + '<span>' + (hidden ? 'Mostrar<br>opciones' : 'Ocultar<br>opciones') + '</span>';
+  }
+  btn.addEventListener('click', () => {
+    panel.classList.toggle('collapsed');
+    paint();
+    setTimeout(() => { render(); }, 180); // re-mide tras la transición
+  });
+  paint();
+})();
 </script>
 </body>
 </html>
