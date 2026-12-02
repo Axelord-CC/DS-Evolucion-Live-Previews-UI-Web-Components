@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-<title>DS Evolucion - Live Preview - Breadcrumb</title>
+<title>DS Evolución - Web - Breadcrumb component live preview</title>
 <style>
   /* ======================================================================
      TOKENS
@@ -637,12 +637,11 @@
 <body>
 
   <header>
-    <h1 id="headerTitle">DS Evolución 2.0 - Web - UI Components Live Preview</h1>
+    <h1 id="headerTitle">DS Evolución - Web - Breadcrumb component live preview</h1>
     <p>Live previews de componentes (responsive, variantes y casos límite)</p>
   </header>
 
   <div class="layout">
-    <div class="nav-sidebar" id="navSidebar"></div>
     <div class="controls-panel" id="controlsPanel"></div>
 
     <div class="preview-zone">
@@ -757,17 +756,6 @@ function buildControlsPanel() {
 
   const titleRow = document.createElement('div');
   titleRow.className = 'controls-panel-title-row';
-
-  const collapseBtn = document.createElement('button');
-  collapseBtn.className = 'nav-collapse-btn';
-  collapseBtn.title = navCollapsed ? 'Mostrar listado de componentes' : 'Ocultar listado de componentes';
-  collapseBtn.innerHTML = navCollapsed ? NAV_CHEVRON_RIGHT_SVG : NAV_CHEVRON_LEFT_SVG;
-  collapseBtn.addEventListener('click', () => {
-    navCollapsed = !navCollapsed;
-    document.getElementById('navSidebar').classList.toggle('collapsed', navCollapsed);
-    buildControlsPanel();
-  });
-  titleRow.appendChild(collapseBtn);
 
   const title = document.createElement('h1');
   title.className = 'controls-panel-title';
@@ -1378,6 +1366,7 @@ const NAV_CHEVRON_RIGHT_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" f
 
 function buildNavSidebar() {
   const nav = document.getElementById('navSidebar');
+  if (!nav) return; // este archivo es de un solo componente: no hay sidebar de navegación
   nav.innerHTML = '';
   nav.classList.toggle('collapsed', navCollapsed);
 
