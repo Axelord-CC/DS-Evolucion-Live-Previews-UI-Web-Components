@@ -1,4 +1,8 @@
 <!DOCTYPE html>
+<!--
+  DS Evolución · Live Preview — Breadcrumb (Web)
+  Motor: v1.3 (engine_components_live_preview). Un HTML autocontenido: motor + componente.
+-->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -6,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<meta name="engine-version" content="1.3">
 <title>DS Evolución component live preview</title>
 <style>
   /* ======================================================================
@@ -755,6 +760,26 @@
     border-right-width: 0;
     overflow: hidden;
   }
+
+  /* ---- Overflow del área útil (motor 1.1) ---- */
+  .preview-frame-outer {
+    align-self: stretch; min-width: 0; min-height: 0;
+    flex-direction: column; justify-content: safe center; align-items: center;
+  }
+  .viewport-window[data-overflow="hidden"] { overflow: hidden; }
+  .viewport-window[data-overflow="hidden"] .preview-frame-outer { overflow: clip; }
+  .viewport-window[data-overflow="frame"] { overflow: clip; }
+  .overflow-dim { position: absolute; display: none; overflow: hidden; pointer-events: none; z-index: 3; }
+  .overflow-dim > div { position: absolute; box-shadow: 0 0 0 9999px var(--overflow-veil); }
+  .bottom-bar > .bottom-left { justify-self: start; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .overflow-group { display: flex; flex-direction: column; gap: 8px; }
+  .overflow-options { display: flex; border: 1px solid var(--color-border-default); border-radius: 8px; overflow: hidden; }
+  .overflow-options button {
+    padding: 8px; border: 0; background: var(--color-surface); cursor: pointer;
+    font-family: var(--engine-mono); font-size: 11px; color: var(--color-font-soft);
+  }
+  .overflow-options button + button { border-left: 1px solid var(--color-border-default); }
+  .overflow-options button[aria-pressed="true"] { background: var(--engine-accent); color: #FFFFFF; }
 </style>
 </head>
 <body>
@@ -793,6 +818,7 @@
             <div class="preview-frame" id="previewFrame"><div id="componentMount"></div></div>
           </div>
         </div>
+        <div class="overflow-dim" id="overflowDim" aria-hidden="true"><div></div></div>
         <!-- Líneas guía de los paddings (se muestran solo si el lado tiene valor > 0) -->
         <div class="padding-guides" aria-hidden="true">
           <div class="padding-guide pg-top" id="pgTop"></div>
@@ -822,7 +848,16 @@
       <div class="preview-frame-label" id="previewFrameLabel"></div>
     </div>
     <footer class="bottom-bar">
-    <button class="nav-collapse-btn panel-toggle-btn" id="panelToggleBtn" type="button"></button>
+    <div class="bottom-left">
+      <button class="nav-collapse-btn panel-toggle-btn" id="panelToggleBtn" type="button"></button>
+      <div class="overflow-group">
+        <div class="viewport-bg-label">Overflow</div>
+        <div class="overflow-options" id="overflowPicker" role="group" aria-label="Overflow del área útil">
+          <button type="button" data-mode="hidden" aria-pressed="true">Oculto</button>
+          <button type="button" data-mode="frame" aria-pressed="false">Hasta el borde</button>
+        </div>
+      </div>
+    </div>
     <div class="padding-group">
       <div class="viewport-bg-label">Paddings del visualizador</div>
       <div class="padding-box">
@@ -1248,6 +1283,11 @@ function render() {
   const box = document.getElementById('viewportResize');
   box.style.width = state.containerWidth + 'px';
   box.style.height = state.containerHeight + 'px';
+  // Sliders y etiquetas siempre reflejan el estado (presets, onChange, manijas).
+  [['width', state.containerWidth], ['height', state.containerHeight]].forEach(([dim, value]) => {
+    document.getElementById(dim + 'Slider').value = value;
+    document.getElementById(dim + 'ValueLabel').textContent = value + 'px';
+  });
   // Padding interno del contenedor (solo de ejemplo): reduce el ancho disponible del componente.
   const pt = state.paddingTop || 0, pr = state.paddingRight || 0, pb = state.paddingBottom || 0, pl = state.paddingLeft || 0;
   document.getElementById('viewportWindow').style.padding = pt + 'px ' + pr + 'px ' + pb + 'px ' + pl + 'px';
@@ -1280,6 +1320,72 @@ function render() {
   }
 
   syncBreakpointSelect();
+  applyOverflow(); // al final: los valores en vivo se miden con el layout real
+}
+
+/* ==========================================================================
+   OVERFLOW — motor genérico. 'hidden' recorta en las líneas guía; 'frame'
+   deja ver hasta el borde del visualizador y atenúa lo que invade el padding.
+   En 'frame' los scrollers del componente NO se abren (perderían el scroll):
+   se extienden sobre el padding y su contenido conserva el mismo margen, así
+   siguen desplazándose. No toca overflow:hidden (ellipsis).
+   ========================================================================== */
+let overflowMode = 'hidden';
+
+function extendScroller(el) {
+  const css = getComputedStyle(el);
+  if (!/auto|scroll/.test(css.overflowX + css.overflowY)) return;
+  const x = el.scrollWidth > el.clientWidth;
+  const y = el.scrollHeight > el.clientHeight;
+  const width = el.offsetWidth, height = el.offsetHeight;
+  const scrollLeft = el.scrollLeft, scrollTop = el.scrollTop;
+  const grow = (side, pad) => {
+    const cap = side[0].toUpperCase() + side.slice(1);
+    el.style['margin' + cap] = (parseFloat(css['margin' + cap]) - pad) + 'px';
+    el.style['padding' + cap] = (parseFloat(css['padding' + cap]) + pad) + 'px';
+  };
+  // Se calculan los valores antes de escribir: css es un objeto "vivo".
+  if (x) {
+    const l = state.paddingLeft || 0, r = state.paddingRight || 0;
+    grow('left', l); grow('right', r);
+    Object.assign(el.style, { width: (width + l + r) + 'px', minWidth: '0', maxWidth: 'none', flexShrink: '0' });
+  }
+  if (y) {
+    const t = state.paddingTop || 0, b = state.paddingBottom || 0;
+    grow('top', t); grow('bottom', b);
+    Object.assign(el.style, { height: (height + t + b) + 'px', maxHeight: 'none', flexShrink: '0' });
+  }
+  el.scrollLeft = scrollLeft;
+  el.scrollTop = scrollTop;
+}
+
+function applyOverflow() {
+  const win = document.getElementById('viewportWindow');
+  const dim = document.getElementById('overflowDim');
+  win.dataset.overflow = overflowMode;
+  dim.style.display = 'none';
+  if (overflowMode === 'hidden') return;
+
+  document.querySelectorAll('#componentMount *').forEach(extendScroller);
+
+  Object.assign(dim.style, { display: 'block', inset: '0', borderRadius: '14px' });
+  // Velo del mismo color que el fondo del preview; 59 en hex = 35% de opacidad.
+  dim.style.setProperty('--overflow-veil', state.viewportBg + '59');
+  const pl = state.paddingLeft || 0, pt = state.paddingTop || 0;
+  Object.assign(dim.firstElementChild.style, {
+    left: pl + 'px', top: pt + 'px',
+    width: Math.max(0, win.offsetWidth - pl - (state.paddingRight || 0)) + 'px',
+    height: Math.max(0, win.offsetHeight - pt - (state.paddingBottom || 0)) + 'px'
+  });
+}
+
+function bindOverflowPicker() {
+  const buttons = document.querySelectorAll('#overflowPicker button');
+  buttons.forEach(btn => btn.addEventListener('click', () => {
+    overflowMode = btn.dataset.mode;
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    render(); // re-crea el componente, así se restauran sus scrollers
+  }));
 }
 
 // Líneas guía punteadas que marcan el borde izquierdo y derecho del
@@ -1295,14 +1401,18 @@ let dragScrollState = null; // { el, startX, scrollLeft, dragged }
 
 function enableDragToScroll(el) {
   el.addEventListener('mousedown', (e) => {
-    dragScrollState = { el, startX: e.pageX, scrollLeft: el.scrollLeft, dragged: false };
+    el.dataset.dragged = '';
+    dragScrollState = { el, startX: e.pageX, scrollLeft: el.scrollLeft };
     el.classList.add('is-dragging');
   });
 
   // Si hubo arrastre real, se cancela el click que dispararía la selección
   // de tab justo debajo del cursor al soltar.
   el.addEventListener('click', (e) => {
-    if (dragScrollState && dragScrollState.dragged && dragScrollState.el === el) {
+    // La marca vive en el elemento porque mouseup ocurre antes que click.
+    // e.detail === 0 es un clic de teclado y nunca se cancela.
+    if (el.dataset.dragged && e.detail > 0) {
+      el.dataset.dragged = '';
       e.stopPropagation();
       e.preventDefault();
     }
@@ -1312,7 +1422,7 @@ function enableDragToScroll(el) {
 document.addEventListener('mousemove', (e) => {
   if (!dragScrollState) return;
   const delta = e.pageX - dragScrollState.startX;
-  if (Math.abs(delta) > 4) dragScrollState.dragged = true;
+  if (Math.abs(delta) > 4) dragScrollState.el.dataset.dragged = '1';
   dragScrollState.el.scrollLeft = dragScrollState.scrollLeft - delta;
 });
 
@@ -1661,6 +1771,7 @@ function buildViewportBgPicker() {
       state.viewportBg = opt.value;
       document.getElementById('viewportWindow').style.background = opt.value;
       buildViewportBgPicker();
+      if (overflowMode !== 'hidden') render(); // el velo sigue al color de fondo
     });
     wrap.appendChild(btn);
   });
@@ -1712,6 +1823,7 @@ function selectComponent(name) {
 
 buildViewportBgPicker();
 buildBreakpointSelect();
+bindOverflowPicker();
 document.getElementById('viewportWindow').style.background = state.viewportBg;
 selectComponent('Breadcrumb');
 
